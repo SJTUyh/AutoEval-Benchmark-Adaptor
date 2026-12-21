@@ -69,6 +69,16 @@ class AISBenchAccuracyAdapter(BaseAdapter):
             value = reader.take_optional(key, kind=kind)
             if value is not MISSING:
                 model_fields[key] = value
+        # Frozen evidence requirements. Never translate these to repeated requests.
+        policy = reader.take_optional("best_of_n", kind="dict")
+        if policy is not MISSING and (
+            set(policy) != {"n", "selector_version"}
+            or type(policy.get("n")) is not int
+            or policy["n"] < 1
+            or not isinstance(policy.get("selector_version"), str)
+            or not policy["selector_version"].strip()
+        ):
+            raise ConfigError("Invalid native best_of_n policy")
         reader.finish()
 
         model_fields.update(copy.deepcopy(overrides))

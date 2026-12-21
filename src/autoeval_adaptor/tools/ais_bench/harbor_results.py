@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ..base import PreparedRun
+from .process import process_fields, count
 
 SCHEMA_VERSION = 1
 CANCELLED_ERROR_TYPE = "CancelledError"
@@ -126,6 +127,21 @@ def _build_case(
     started_at = result.get("started_at")
     finished_at = result.get("finished_at")
     input_tokens, output_tokens = _tokens_from_result(result)
+    trajectory = None
+    for path in (trial_dir / "agent" / "trajectory.json", trial_dir / "trajectory.json"):
+        if path.is_symlink() or not path.resolve().is_relative_to(trial_dir.resolve()):
+            continue
+        trajectory = _read_json(path)
+        if trajectory:
+            break
+    extra = process_fields({**result, "output_tokens": output_tokens}, trajectory)
+    agent = result.get("agent_result")
+    if (
+        isinstance(agent, dict)
+        and count(agent.get("n_reasoning_tokens")) is not None
+        and not result.get("step_results")
+    ):
+        extra.setdefault("process", {})["reasoning_tokens"] = agent["n_reasoning_tokens"]
 
     return {
         "case_id": case_id,
@@ -138,16 +154,13 @@ def _build_case(
         "finished_at": finished_at,
         "duration_sec": _duration_sec(started_at, finished_at),
         "input_tokens": input_tokens,
+        **extra,
         "output_tokens": output_tokens,
         "exception_type": (
-            exception_info.get("exception_type")
-            if isinstance(exception_info, dict)
-            else None
+            exception_info.get("exception_type") if isinstance(exception_info, dict) else None
         ),
         "exception_message": (
-            exception_info.get("exception_message")
-            if isinstance(exception_info, dict)
-            else None
+            exception_info.get("exception_message") if isinstance(exception_info, dict) else None
         ),
     }
 
@@ -248,15 +261,9 @@ def _tokens_from_result(result: dict) -> tuple[int | None, int | None]:
     )
 
 
-def _token_sum(contexts: list[dict], key: str) -> int:
-    total = 0
-    for context in contexts:
-        value = context.get(key)
-        if isinstance(value, bool):
-            continue
-        if isinstance(value, (int, float)):
-            total += int(value)
-    return total
+def _token_sum(contexts: list[dict], key: str) -> int | None:
+    values = [count(context.get(key)) for context in contexts]
+    return sum(values) if values and None not in values else None
 
 
 def _duration_sec(started_at: object, finished_at: object) -> float | None:

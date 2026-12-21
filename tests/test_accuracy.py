@@ -113,3 +113,13 @@ def test_prepare_rejects_invalid_num_prompts(tmp_path):
 
     with pytest.raises(ConfigError, match="num_prompts 必须"):
         adapter.prepare(_params(tmp_path, benchmark, num_prompts=0))
+
+
+def test_native_selection_policy_not_forwarded_to_model(tmp_path):
+    benchmark = make_fake_benchmark(tmp_path)
+    adapter = get_adapter("ais_bench", "llm_accuracy")
+    policy = {"n": 3, "selector_version": "native-v1"}
+    prepared = adapter.prepare(_params(tmp_path, benchmark, best_of_n=policy))
+    assert "best_of_n" not in prepared.config_content
+    with pytest.raises(ConfigError):
+        adapter.prepare(_params(tmp_path, benchmark, best_of_n={**policy, "n": 0}))

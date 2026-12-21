@@ -1010,3 +1010,11 @@ python -m pytest -q
 - CLI 覆盖参数与错误退出码。
 
 运行 `--dry-run` 可对真实 AISBench 仓库做端到端渲染验证，不会产生任何文件。
+
+## 可选精度过程证据
+
+统一输出 v1 的 cases 可带 process。Harbor 用量遇到缺失分项时保留空值，真实零值仍是 0。适配器读取 trial 目录下的 agent/trajectory.json 或 trajectory.json，按 Agent step 提取逐轮用量，保留完整性标志。判分耗时取 verifier 的起止时间或显式 judging_seconds，推理耗时只认 inference_seconds 或明确的 inference 起止时间。
+
+生成记录需提供生成 ID、finish_reason 和完整性标志。模板 think-v1 只接收明确的回答区域 answer_fragments。每次生成的分片按顺序合并，标记和显式的 non_answer_tokens 归入其他用量。iteration_id 用于关联原生轮次。提供 tokenizer_version 和对应 token_offsets，或安装 tokenizers 并在本地设置 AE_PROCESS_TOKENIZER_JSON、AE_PROCESS_TOKENIZER_VERSION。分段计数仅在完整对齐、总量核对通过时输出，标记为 estimated。缺边界时保留原生总量。过程证据不保存回答文本。
+
+可选 params.best_of_n 包含正整数 n 和非空 selector_version，仅声明原生选优核验条件，不自动触发重复请求。单数据集结果文件中的 best_of_n 还需提供 samples，每例有候选 ID 到正确性布尔值的 candidates 映射和选中 ID selected。消费方核对冻结参数及样本清单后再统计。

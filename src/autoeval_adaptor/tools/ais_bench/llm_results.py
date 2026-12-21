@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ..base import PreparedRun
+from .process import process_fields, selection, seconds
 
 SCHEMA_VERSION = 1
 _PARTIAL_SUFFIX = re.compile(r"_\d+$")
@@ -36,6 +37,7 @@ def collect_llm_results(prepared: PreparedRun, output_dir: Path) -> dict:
     total_weight = 0.0
     available_scores: list[float] = []
 
+    best = {}
     for dataset in datasets:
         result_doc = (
             _read_json(model_results_dir / f"{dataset}.json")
@@ -55,6 +57,8 @@ def collect_llm_results(prepared: PreparedRun, output_dir: Path) -> dict:
 
         dataset_cases = _build_dataset_cases(dataset, result_doc, records, failed_records)
         cases.extend(dataset_cases)
+        if len(datasets) == 1 and isinstance(result_doc, dict):
+            best = selection(result_doc)
 
         raw_accuracy = _as_float(
             result_doc.get("accuracy") if isinstance(result_doc, dict) else None
@@ -103,6 +107,7 @@ def collect_llm_results(prepared: PreparedRun, output_dir: Path) -> dict:
         "case_count": len(cases),
         "summary": {"datasets": dataset_summaries} if dataset_summaries else {},
         "cases": cases,
+        **best,
         "source": {
             "results_dir": (
                 str(model_results_dir)
@@ -170,6 +175,11 @@ def _case_from_pair(
     attempts: dict[str, int],
 ) -> dict:
     score = _detail_score(detail)
+    # Judging is usually written into the scoring file, not the prediction.
+    process = process_fields(record or {})
+    elapsed = seconds(detail, "judging") if isinstance(detail, dict) else None
+    if elapsed is not None:
+        process.setdefault("process", {})["judging_seconds"] = elapsed
     if record is None:
         case_id = detail_key
         return _case(
@@ -180,6 +190,7 @@ def _case_from_pair(
             score=score,
             started_at=None,
             finished_at=None,
+            process=process,
             input_tokens=None,
             output_tokens=None,
             exception_type=None,
@@ -197,6 +208,7 @@ def _case_from_pair(
         started_at=started_at,
         finished_at=finished_at,
         input_tokens=input_tokens,
+        process=process,
         output_tokens=output_tokens,
         exception_type=None,
         exception_message=None,
@@ -219,6 +231,7 @@ def _case_from_prediction(
         started_at=started_at,
         finished_at=finished_at,
         input_tokens=input_tokens,
+        process=process_fields(record),
         output_tokens=output_tokens,
         exception_type=None,
         exception_message=None,
@@ -242,6 +255,7 @@ def _case_from_failed(
         started_at=started_at,
         finished_at=finished_at,
         input_tokens=input_tokens,
+        process=process_fields(record),
         output_tokens=output_tokens,
         exception_type=exception_type,
         exception_message=exception_message,
@@ -261,6 +275,7 @@ def _case(
     output_tokens: int | None,
     exception_type: object,
     exception_message: object,
+    process: dict | None = None,
 ) -> dict:
     return {
         "case_id": case_id,
@@ -275,6 +290,7 @@ def _case(
         "output_tokens": output_tokens,
         "exception_type": exception_type,
         "exception_message": exception_message,
+        **(process or {}),
     }
 
 
