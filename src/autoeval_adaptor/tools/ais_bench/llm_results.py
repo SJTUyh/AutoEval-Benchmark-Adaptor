@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ..base import PreparedRun
-from .process import process_fields, selection, seconds
+from .process import count, process_fields, selection, seconds
 
 SCHEMA_VERSION = 1
 _PARTIAL_SUFFIX = re.compile(r"_\d+$")
@@ -176,7 +176,7 @@ def _case_from_pair(
 ) -> dict:
     score = _detail_score(detail)
     # Judging is usually written into the scoring file, not the prediction.
-    process = process_fields(record or {})
+    process = _prediction_process(record or {})
     elapsed = seconds(detail, "judging") if isinstance(detail, dict) else None
     if elapsed is not None:
         process.setdefault("process", {})["judging_seconds"] = elapsed
@@ -231,7 +231,7 @@ def _case_from_prediction(
         started_at=started_at,
         finished_at=finished_at,
         input_tokens=input_tokens,
-        process=process_fields(record),
+        process=_prediction_process(record),
         output_tokens=output_tokens,
         exception_type=None,
         exception_message=None,
@@ -255,7 +255,7 @@ def _case_from_failed(
         started_at=started_at,
         finished_at=finished_at,
         input_tokens=input_tokens,
-        process=process_fields(record),
+        process=_prediction_process(record),
         output_tokens=output_tokens,
         exception_type=exception_type,
         exception_message=exception_message,
@@ -336,6 +336,35 @@ def _record_status(record: dict) -> str:
     if success is False:
         return "failed"
     return "other"
+
+
+def _prediction_process(record: dict) -> dict:
+    """Only AISBench LLM prediction rows time BaseAPIModel.generate()."""
+    fields = process_fields(record)
+    evidence = fields.get("process", {})
+    if (
+        "inference" not in record
+        and "inference_seconds" not in record
+        and record.get("uuid")
+        and record.get("data_abbr")
+        and type(record.get("success")) is bool
+        and "prediction" in record
+    ):
+        interval = {"started_at": record.get("start_time"), "finished_at": record.get("end_time")}
+        elapsed = seconds({"inference": interval}, "inference")
+        if elapsed is not None:
+            evidence["inference_seconds"] = elapsed
+    # Read a single response's native usage. Never infer reasoning from output.
+    usage = record.get("usage")
+    if isinstance(usage, dict) and "reasoning_tokens" not in record:
+        known = set()
+        for key in ("completion_tokens_details", "output_tokens_details"):
+            details = usage.get(key)
+            if isinstance(details, dict) and (v := count(details.get("reasoning_tokens"))) is not None:
+                known.add(v)
+        if len(known) == 1:
+            evidence["reasoning_tokens"] = known.pop()
+    return {"process": evidence} if evidence else {}
 
 
 def _record_metrics(

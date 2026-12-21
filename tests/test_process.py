@@ -140,3 +140,67 @@ def test_distinct_timing_sources():
         "GPQA", "1", {"judging_seconds": 0.4}, {"id": "1", "inference_seconds": 2.1}, {}
     )
     assert case["process"] == {"judging_seconds": 0.4, "inference_seconds": 2.1}
+
+
+def test_native_prediction_timing_is_scoped_to_llm_generate():
+    from autoeval_adaptor.tools.ais_bench.llm_results import _case_from_prediction
+
+    prediction = {
+        "data_abbr": "GPQA_diamond", "uuid": "request-1", "id": 0,
+        "success": True, "prediction": "", "duration_sec": 99,
+        "start_time": "2026-12-15T08:25:27.973+00:00",
+        "end_time": "2026-12-15T08:25:37.947+00:00",
+    }
+
+    def observed(**changes):
+        case = _case_from_prediction("GPQA", {**prediction, **changes}, {})
+        return case.get("process", {}).get("inference_seconds")
+
+    assert observed() == pytest.approx(9.974)
+    assert observed(success=False) == pytest.approx(9.974)
+    assert observed(inference_seconds=0) == 0
+    assert observed(uuid=None) is None
+    assert observed(end_time=None) is None
+    assert observed(end_time="2026-12-15T08:25:26+00:00") is None
+    assert observed(start_time="2026-12-15T08:25:27") is None
+    assert observed(inference_seconds=-1) is None
+    assert "inference_seconds" not in process_fields(prediction).get("process", {})
+
+
+def test_reasoning_from_native_response_usage():
+    from autoeval_adaptor.tools.ais_bench.llm_results import _prediction_process
+
+    usage = {"completion_tokens_details": {"reasoning_tokens": 0}}
+    assert _prediction_process({"usage": usage})["process"]["reasoning_tokens"] == 0
+    usage["output_tokens_details"] = {"reasoning_tokens": 11}
+    assert not _prediction_process({"usage": usage})
+    record = {"reasoning_tokens": 4, "usage": usage}
+    assert _prediction_process(record)["process"]["reasoning_tokens"] == 4
+    assert not _prediction_process({"usage": {"completion_tokens": 11}})
+
+
+def test_local_tokenizer_version_and_boundaries(tmp_path, monkeypatch):
+    tokenizers = pytest.importorskip("tokenizers")
+    if not hasattr(tokenizers.Tokenizer, "encode"):
+        pytest.skip("Install the process extra for offset-aware encoding")
+    instance = tokenizers.Tokenizer(tokenizers.models.BPE({"想": 0, "答": 1}, []))
+    instance.add_special_tokens(["<think>", "</think>"])
+    path = tmp_path / "tokenizer.json"
+    instance.save(str(path))
+    monkeypatch.setenv("AE_PROCESS_TOKENIZER_JSON", str(path))
+    monkeypatch.setenv("AE_PROCESS_TOKENIZER_VERSION", "fixture-v1")
+    record = {
+        "tokenizer_version": "fixture-v1",
+        "output_tokens": 80,
+        "generations_complete": True,
+        "generations": [{
+            "id": "a", "finish_reason": "stop", "template": "think-v1",
+            "answer_fragments": ["<thi", "nk>" + "想" * 50, "</think>" + "答" * 28],
+        }],
+    }
+    counts = process_fields(record)["process"]
+    assert (counts["think_tokens"], counts["content_tokens"], counts["other_tokens"]) == (50, 28, 2)
+    assert counts["tokenizer_version"] == "fixture-v1"
+    assert "想" not in str(counts)
+    for change in ({"tokenizer_version": "v2"}, {"output_tokens": 81}):
+        assert "think_tokens" not in process_fields({**record, **change})["process"]

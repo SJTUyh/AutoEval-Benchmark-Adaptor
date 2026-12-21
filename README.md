@@ -1013,8 +1013,8 @@ python -m pytest -q
 
 ## 可选精度过程证据
 
-统一输出 v1 的 cases 可带 process。Harbor 用量遇到缺失分项时保留空值，真实零值仍是 0。适配器读取 trial 目录下的 agent/trajectory.json 或 trajectory.json，按 Agent step 提取逐轮用量，保留完整性标志。判分耗时取 verifier 的起止时间或显式 judging_seconds，推理耗时只认 inference_seconds 或明确的 inference 起止时间。
+统一输出 v1 的 cases 可带 process。Harbor 用量遇到缺失分项时保留空值，真实零值仍是 0。适配器读取 trial 目录下的 agent/trajectory.json 或 trajectory.json，按 Agent step 提取逐轮用量，保留完整性标志。判分耗时取 verifier 的起止时间或显式 judging_seconds，推理耗时优先读取 inference_seconds 或明确的 inference 起止时间。对含 data_abbr、uuid、布尔 success 和 prediction 的 AISBench LLM 预测行，还支持 [BaseAPIModel.generate 的原生计时](https://github.com/SJTUyh/benchmark/blob/698ff2d1e027c07df37bdd158b62aace2a41ae3b/ais_bench/benchmark/models/api_models/base_api.py#L435-L490) start_time 和 end_time，包含请求准备、内部重试及响应处理。Harbor 尝试总时长不参与该计算。单次 LLM 响应可从 usage.completion_tokens_details 或 usage.output_tokens_details 提取 reasoning_tokens，保留原生零值，冲突时留空。
 
-生成记录需提供生成 ID、finish_reason 和完整性标志。模板 think-v1 只接收明确的回答区域 answer_fragments。每次生成的分片按顺序合并，标记和显式的 non_answer_tokens 归入其他用量。iteration_id 用于关联原生轮次。提供 tokenizer_version 和对应 token_offsets，或安装 tokenizers 并在本地设置 AE_PROCESS_TOKENIZER_JSON、AE_PROCESS_TOKENIZER_VERSION。分段计数仅在完整对齐、总量核对通过时输出，标记为 estimated。缺边界时保留原生总量。过程证据不保存回答文本。
+生成记录需提供生成 ID、finish_reason 和完整性标志。模板 think-v1 只接收明确的回答区域 answer_fragments。每次生成的分片按顺序合并，标记和显式的 non_answer_tokens 归入其他用量。iteration_id 用于关联原生轮次。提供 tokenizer_version 和对应 token_offsets，或安装可选依赖 `pip install ".[process]"`（使用提供字符偏移的 tokenizers 0.23.3），在本地设置 AE_PROCESS_TOKENIZER_JSON、AE_PROCESS_TOKENIZER_VERSION。分段计数仅在完整对齐、总量核对通过时输出，标记为 estimated。缺边界时保留原生总量。过程证据不保存回答文本。
 
 可选 params.best_of_n 包含正整数 n 和非空 selector_version，仅声明原生选优核验条件，不自动触发重复请求。单数据集结果文件中的 best_of_n 还需提供 samples，每例有候选 ID 到正确性布尔值的 candidates 映射和选中 ID selected。消费方核对冻结参数及样本清单后再统计。
