@@ -1,6 +1,8 @@
 """Count-only process evidence. Never serialize model text or token IDs."""
 
+import hashlib
 import math
+from pathlib import Path
 import os
 from functools import lru_cache
 import re
@@ -96,7 +98,13 @@ def local_tokenizer(path, version):
     """Only operator-configured local assets are eligible. Never load model code."""
     from tokenizers import Tokenizer
 
-    return Tokenizer.from_file(path)
+    raw = Path(path).read_bytes()
+    if version.startswith("sha256-") and version != "sha256-" + hashlib.sha256(raw).hexdigest():
+        raise ValueError("Unverified tokenizer")
+    tokenizer = Tokenizer.from_str(raw.decode("utf8"))
+    if tokenizer.padding or tokenizer.truncation:
+        raise ValueError("Full unpadded encoding required")
+    return tokenizer
 
 
 def configured_offsets(text, version):
@@ -124,6 +132,12 @@ def process_fields(record, trajectory=None, tokenizer=None):
             result[key] = value
     if record.get("reasoning_is_thinking") is True:
         result["reasoning_is_thinking"] = True
+    if record.get("rule_version") == "qwen3-token-ids-v1" and all(
+        key in result for key in ("reasoning_tokens", "content_tokens", "other_tokens")
+    ):
+        version = record.get("tokenizer_version")
+        if isinstance(version, str) and re.fullmatch("[a-f0-9]{40}", version):
+            result.update(rule_version=record["rule_version"], tokenizer_version=version)
     for stage in ("judging", "inference"):
         value = seconds(record, stage)
         if stage == "judging" and value is None:
@@ -290,5 +304,18 @@ def selection(record):
             continue
         selected = answer.get("selected")
         if isinstance(selected, str) and selected in candidates:
-            samples[str(key)] = {"candidates": candidates, "selected": selected}
+            sample = {"candidates": candidates, "selected": selected}
+            if version == "transformers-4.57.6-beam-search-lp1":
+                scores = answer.get("sequence_scores")
+                if (
+                    not isinstance(scores, list)
+                    or len(scores) != len(candidates)
+                    or any(type(x) not in (int, float) or not -1e12 < x < 1e12 for x in scores)
+                    or set(candidates) != {str(i) for i in range(len(scores))}
+                    or selected != "0"
+                    or scores[0] != max(scores)
+                ):
+                    continue
+                sample["sequence_scores"] = scores
+            samples[str(key)] = sample
     return {"best_of_n": {"n": best["n"], "selector_version": version, "samples": samples}}

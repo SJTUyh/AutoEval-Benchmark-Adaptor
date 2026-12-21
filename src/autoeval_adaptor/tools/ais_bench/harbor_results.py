@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ..base import PreparedRun
+from .automation_events import automation_process
 from .process import process_fields, count
 
 SCHEMA_VERSION = 1
@@ -134,7 +135,9 @@ def _build_case(
         trajectory = _read_json(path)
         if trajectory:
             break
-    extra = process_fields({**result, "output_tokens": output_tokens}, trajectory)
+    extra = automation_process(trial_dir, result)
+    if extra is None:
+        extra = process_fields({**result, "output_tokens": output_tokens}, trajectory)
     agent = result.get("agent_result")
     if (
         isinstance(agent, dict)

@@ -1018,3 +1018,11 @@ python -m pytest -q
 生成记录需提供生成 ID、finish_reason 和完整性标志。模板 think-v1 只接收明确的回答区域 answer_fragments。每次生成的分片按顺序合并，标记和显式的 non_answer_tokens 归入其他用量。iteration_id 用于关联原生轮次。提供 tokenizer_version 和对应 token_offsets，或安装可选依赖 `pip install ".[process]"`（使用提供字符偏移的 tokenizers 0.23.3），在本地设置 AE_PROCESS_TOKENIZER_JSON、AE_PROCESS_TOKENIZER_VERSION。分段计数仅在完整对齐、总量核对通过时输出，标记为 estimated。缺边界时保留原生总量。过程证据不保存回答文本。
 
 可选 params.best_of_n 包含正整数 n 和非空 selector_version，仅声明原生选优核验条件，不自动触发重复请求。单数据集结果文件中的 best_of_n 还需提供 samples，每例有候选 ID 到正确性布尔值的 candidates 映射和选中 ID selected。消费方核对冻结参数及样本清单后再统计。
+
+### AutomationBench 事件和本机验收
+
+对同一试次根目录或其 agent 子目录中的 completion.json 和 events.jsonl，校验 trial ID、终态、SHA-256、连续序号、请求响应配对、唯一响应以及最后的 frozen 事件。仅接受已完成且计数与试次汇总相符的记录。优先使用单次调用的 duration_ms，否则使用同一对请求和响应的时间差，排除两次调用之间的工具执行时间。缺失、错配时继续走原有结果和 ATIF 解析。
+
+可选的通道估算需要在采集进程配置 AE_PROCESS_TOKENIZER_MODEL 为原始模型标识，AE_PROCESS_TOKENIZER_JSON 为本地只读分词器路径，AE_PROCESS_TOKENIZER_VERSION 为 sha256- 加该文件的完整小写摘要。需先核对实际模型版本。分别对已分开的完整 reasoning_content 和 content 编码，前者须与原生计数一致。正文和剩余输出标为估算，原生推理保留独立来源。未验证的通道不推算，文件内容、对话和工具参数不会加入过程字段。
+
+[本机 CPU 验收脚本](examples/local_process_acceptance.py) 需要单独授权运行。准备 [Qwen3-0.6B 固定版本](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca)、torch 2.8.0+cpu、transformers 4.57.6、tokenizers 0.22.2 及可导入的 [AISBench GPQAEvaluator](https://github.com/SJTUyh/benchmark/blob/eb8e0522b50c33e4d6a7bb6e5482f0de7e2f562c/ais_bench/benchmark/datasets/gpqa.py)。在仓库根目录执行 `python examples/local_process_acceptance.py MODEL_DIR NEW_OUTPUT_DIR`。只从本地加载，输出目录必须不存在。两道自建算术题每题返回两个 beam，另有固定只读工具两轮，共四次 generate、六个返回序列，每序列上限 128。选优器 transformers-4.57.6-beam-search-lp1 记录 sequence_scores 并核对首位为最高分，先选后判。它不代表 AISBench CLI 自带选优或 Harbor 容器执行。阶段事件由本机脚本记录，输出仅含计数、计时、判分和固定测试配置，不写模型回答。
