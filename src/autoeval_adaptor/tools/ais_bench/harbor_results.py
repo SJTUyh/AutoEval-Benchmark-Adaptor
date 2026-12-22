@@ -157,8 +157,8 @@ def _build_case(
         "finished_at": finished_at,
         "duration_sec": _duration_sec(started_at, finished_at),
         "input_tokens": input_tokens,
-        **extra,
         "output_tokens": output_tokens,
+        **extra,
         "exception_type": (
             exception_info.get("exception_type") if isinstance(exception_info, dict) else None
         ),

@@ -73,6 +73,9 @@ def _parse(trial_dir, result, directory):
         or completion["schema_version"] != "1.0"
     ):
         return None
+    model = completion["model"]
+    if not isinstance(model, str) or not model:
+        return None
     raw = _bounded_read(directory / "events.jsonl", root, 64 * 1024 * 1024)
     digest = hashlib.sha256(raw).hexdigest()
     if digest != completion["files"]["events.jsonl"]:
@@ -98,11 +101,11 @@ def _parse(trial_dir, result, directory):
             return None
         kind = event["kind"]
         if kind == "model_request":
-            if request is not None:
+            if request is not None or event.get("model", model) != model:
                 return None
             request = event
         elif kind == "model_response":
-            if request is None:
+            if request is None or b"[REDACTED]" in line:
                 return None
             durations.append(_seconds(request, event))
             request = None
@@ -112,30 +115,31 @@ def _parse(trial_dir, result, directory):
                 return None
             seen.add(identifier)
             message = response["message"]
-            if message["role"] != "assistant":
+            if message["role"] != "assistant" or response.get("model") != model:
                 return None
             usage = response.get("usage") or {}
+            prompt = count(usage.get("prompt_tokens"))
             output = count(usage.get("completion_tokens"))
             reasoning = count(usage.get("reasoning_tokens"))
             if reasoning is not None and output is not None and reasoning > output:
                 return None
+            if prompt is not None and output is not None and usage.get("total_tokens") is not None:
+                if count(usage["total_tokens"]) != prompt + output:
+                    return None
             # The sequence is unique within the authenticated trial. Do not export
             # arbitrary provider identifiers or any generated message fields.
             step = {
                 "step_id": sequence,
-                "input_tokens": count(usage.get("prompt_tokens")),
+                "input_tokens": prompt,
                 "output_tokens": output,
                 "reasoning_tokens": reasoning,
             }
-            model = completion["model"]
-            estimate = None
-            if response.get("model") == model and isinstance(model, str) and model:
-                estimate = _channel_counts(message, model, reasoning, output)
+            estimate = _channel_counts(message, model, reasoning, output)
             estimates.append(estimate)
             rounds.append(step)
             reason = message.get("finish_reason")
             truncated = message.get("is_truncated")
-            if type(truncated) is bool and truncated != (
+            if truncated is not None and truncated is not (
                 reason in ("length", "max_tokens", "max_output_tokens")
             ):
                 reason = None
@@ -166,7 +170,7 @@ def _parse(trial_dir, result, directory):
     }
     if None not in durations:
         record["inference_seconds"] = math.fsum(durations)
-    evidence = {"events_sha256": digest}
+    evidence = {"events_sha256": digest, "rule_version": "automationbench-events-v1"}
     if any(value is not None for value in estimates):
         evidence.update(
             tokenizer_version=os.environ["AE_PROCESS_TOKENIZER_VERSION"][:100],
@@ -187,6 +191,13 @@ def automation_process(trial_dir, result):
     from .process import process_fields
 
     try:
+        if (
+            trial_dir.is_symlink()
+            or result.get("trial_name", trial_dir.name) != trial_dir.name
+            or (result.get("agent_info") or {}).get("name", "automationbench-official")
+            != "automationbench-official"
+        ):
+            return None
         candidates = [
             directory
             for directory in (trial_dir / "agent", trial_dir)
@@ -203,6 +214,12 @@ def automation_process(trial_dir, result):
         for step, value in zip(process["iterations"], estimates):
             if value is not None:
                 step.update(content_tokens=value, content_source="estimated")
+        # Preserve independent dimensions. Never sum a partial set of observations.
+        for key in ("input_tokens", "output_tokens", "reasoning_tokens"):
+            values = [step[key] for step in record["iterations"]]
+            if None not in values and count(sum(values)) is not None:
+                target = process if key == "reasoning_tokens" else fields
+                target[key] = sum(values)
         process.update(evidence)
         return fields
     except (

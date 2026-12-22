@@ -91,6 +91,10 @@ def test_verified_channel_counts(tmp_path, monkeypatch):
         lambda e: e[3]["response"].update(id="private0"),
         lambda e: e[1].update(kind="tool"),
         lambda e: e.pop(),
+        lambda e: e[0].update(model="wrong"),
+        lambda e: e[1]["response"].update(model="wrong"),
+        lambda e: e[1]["response"]["usage"].update(total_tokens=999),
+        lambda e: e[1]["response"]["message"].update(content="[REDACTED]"),
     ],
 )
 def test_bad_events(tmp_path, change):
@@ -115,3 +119,36 @@ def test_native_beam_evidence():
     for invalid in ([0, 1], [], [1, float("nan")], [False, 0]):
         sample.update(sequence_scores=invalid)
         assert selection({"best_of_n": policy})["best_of_n"]["samples"] == {}
+
+
+@pytest.mark.parametrize("gap", [True, False])
+def test_harbor_collection_promotes_complete_event_usage(tmp_path, gap):
+    from autoeval_adaptor.tools.ais_bench.harbor_results import _collect_cases
+
+    trial = tmp_path / "trial_1"
+    trial.mkdir()
+    native = {
+        "id": "trial",
+        "trial_name": trial.name,
+        "agent_info": {"name": "automationbench-official"},
+        "agent_result": {"n_input_tokens": None, "n_output_tokens": None},
+        "verifier": {"started_at": "2026-01-01T01:00:02Z", "finished_at": "2026-01-01T01:00:05Z"},
+    }
+    (trial / "result.json").write_text(json.dumps(native))
+
+    def change(events):
+        events[1]["response"]["usage"]["prompt_tokens"] = 0
+        if gap:
+            events[3]["response"]["usage"].pop("completion_tokens")
+
+    digest = frozen(trial, change)
+    (case,) = _collect_cases(tmp_path)
+    assert case["input_tokens"] == 10
+    assert case["output_tokens"] == (None if gap else 8)
+    assert case["process"]["reasoning_tokens"] == 2
+    assert case["process"]["judging_seconds"] == 3
+    assert case["process"]["events_sha256"] == digest
+    assert case["process"]["rule_version"] == "automationbench-events-v1"
+    assert "private" not in json.dumps(case["process"])
+    for field in ({"agent_info": {"name": "other"}}, {"trial_name": "other"}):
+        assert automation_process(trial, {**native, **field}) is None
