@@ -84,11 +84,13 @@ def iteration(step):
     metrics = metrics if isinstance(metrics, dict) else step
     extra = metrics.get("extra")
     extra = extra if isinstance(extra, dict) else {}
+    details = extra.get("completion_tokens_details")
+    details = details if isinstance(details, dict) else {}
     return {
         "id": step.get("step_id", step.get("id")),
         "input_tokens": count(metrics.get("prompt_tokens", metrics.get("input_tokens"))),
         "output_tokens": count(metrics.get("completion_tokens", metrics.get("output_tokens"))),
-        "reasoning_tokens": count(metrics.get("reasoning_tokens", extra.get("reasoning_tokens"))),
+        "reasoning_tokens": count(metrics.get("reasoning_tokens", extra.get("reasoning_tokens", details.get("reasoning_tokens")))),
         "content_tokens": count(metrics.get("content_tokens")),
     }
 
@@ -105,6 +107,18 @@ def local_tokenizer(path, version):
     if tokenizer.padding or tokenizer.truncation:
         raise ValueError("Full unpadded encoding required")
     return tokenizer
+
+
+def configured_binding():
+    path = os.getenv("AE_PROCESS_TOKENIZER_JSON")
+    version = os.getenv("AE_PROCESS_TOKENIZER_VERSION","")
+    model = os.getenv("AE_PROCESS_TOKENIZER_MODEL")
+    if model and path and version.startswith("sha256-"):
+        try:
+            return model,version,local_tokenizer(path,version)
+        except Exception:
+            return None
+    return None
 
 
 def configured_offsets(text, version):

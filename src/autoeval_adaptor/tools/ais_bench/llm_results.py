@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ..base import PreparedRun
-from .process import count, process_fields, selection, seconds
+from .process import configured_binding, count, process_fields, selection, seconds
 
 SCHEMA_VERSION = 1
 _PARTIAL_SUFFIX = re.compile(r"_\d+$")
@@ -340,6 +340,15 @@ def _record_status(record: dict) -> str:
 
 def _prediction_process(record: dict) -> dict:
     """Only AISBench LLM prediction rows time BaseAPIModel.generate()."""
+    if record.get("uuid") and record.get("finish_reason") and "generation_id" not in record:
+        record = dict(record, generation_id=record["uuid"])
+    binding=configured_binding()
+    text=record.get("prediction")
+    if (binding and record.get("model")==binding[0] and isinstance(text,str)
+            and text.lstrip().lower().startswith(("<think>","<thinking>"))
+            and "[REDACTED]" not in text and not record.get("tool_calls")
+            and not record.get("generations") and not record.get("token_offsets")):
+        record=dict(record,answer_fragments=[text],template="think-v1",tokenizer_version=binding[1])
     fields = process_fields(record)
     evidence = fields.get("process", {})
     if (

@@ -8,7 +8,8 @@ from pathlib import Path
 
 from ..base import PreparedRun
 from .automation_events import automation_process
-from .process import process_fields, count
+from .mini_events import live_mini
+from .process import process_fields, count, configured_binding
 
 SCHEMA_VERSION = 1
 CANCELLED_ERROR_TYPE = "CancelledError"
@@ -138,6 +139,9 @@ def _build_case(
     extra = automation_process(trial_dir, result)
     if extra is None:
         extra = process_fields({**result, "output_tokens": output_tokens}, trajectory)
+    mini = live_mini(trial_dir, {**extra, "input_tokens": input_tokens, "output_tokens": output_tokens}, configured_binding())
+    if mini:
+        extra.update(mini)
     agent = result.get("agent_result")
     if (
         isinstance(agent, dict)

@@ -1032,3 +1032,9 @@ python -m pytest -q
 Harbor 收集结果时自动读取当前试次的 `agent/completion.json` 和 `agent/events.jsonl`，也兼容同目录下的原生文件。仅采纳唯一、已封存且通过摘要与身份核验的事件包。按轮核对请求和响应的模型、序号、唯一响应 ID、用量与结束原因。如有原生汇总，校验其一致性。缺少顶层用量时，输入和输出按维度独立求完整逐轮之和写入统一结果，真实零保留。失败或不完整证据不推算。无需运行历史回填命令。
 
 原生用量、生成、推理与判分计时不依赖分词器。若需要通道估算，安装 `.[process]`，在执行器环境一次性配置 `AE_PROCESS_TOKENIZER_MODEL`（与事件模型完全一致）、`AE_PROCESS_TOKENIZER_JSON`（只读本地文件）和 `AE_PROCESS_TOKENIZER_VERSION`（`sha256-` 后接文件小写摘要）。分词器不得启用截断和填充。估算失败不影响原生指标和评分。用 `python -m pytest -q tests/test_automation_events.py` 离线验证。
+
+### Mini-SWE-Agent 与精度过程证据
+
+Harbor 转换会读取同一试次下的 `agent/mini-swe-agent.trajectory.json` 和 `agent/trajectory.json`，逐轮核对模型、调用 ID、工具调用与原生用量。只有完整且唯一的响应序列可用于计算截断率。缺少独立请求计时则不生成推理时长。普通 LLM 也支持用预测 UUID 和结束原因标识单次生成。
+
+离线分词沿用 `AE_PROCESS_TOKENIZER_MODEL`、`AE_PROCESS_TOKENIZER_VERSION=sha256-<摘要>`、`AE_PROCESS_TOKENIZER_JSON`。请安装 process 可选依赖并提供匹配的本地文件。仅核验通过的轮次输出 `think_verified`、`content_tokens` 和 `other_estimated`。整例存在缺项时仅保留独立观测和原生推理用量。新增字段不包含响应原文、工具参数或凭据。执行 `python -m pytest -q tests/test_mini_events.py tests/test_process.py` 可离线检查。

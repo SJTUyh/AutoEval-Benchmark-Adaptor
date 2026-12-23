@@ -25,6 +25,8 @@ def _channel_counts(message, model, reasoning, output):
         body = ""
     if not isinstance(body, str) or not isinstance(thinking, str):
         return None
+    if "[REDACTED]" in thinking or "[REDACTED]" in body:
+        return None
     try:
         tokenizer = local_tokenizer(path, version)
         encoded = tokenizer.encode(thinking, add_special_tokens=False)
@@ -183,7 +185,7 @@ def _parse(trial_dir, result, directory):
             evidence["other_tokens"] = sum(
                 r["output_tokens"] - r["reasoning_tokens"] for r in rounds
             ) - sum(estimates)
-    return record, evidence, estimates
+    return record, evidence, estimates, durations
 
 
 def automation_process(trial_dir, result):
@@ -208,12 +210,15 @@ def automation_process(trial_dir, result):
         parsed = _parse(trial_dir, result, candidates[0])
         if not parsed:
             return None
-        record, evidence, estimates = parsed
+        record, evidence, estimates, durations = parsed
         fields = process_fields({**result, **record})
         process = fields["process"]
-        for step, value in zip(process["iterations"], estimates):
+        for step, value, event, duration in zip(process["iterations"], estimates,process["generations"],durations):
+            step["finish_reason"]=event["finish_reason"]
+            if duration is not None:
+                step["inference_seconds"]=duration
             if value is not None:
-                step.update(content_tokens=value, content_source="estimated")
+                step.update(content_tokens=value, content_source="estimated",think_verified=step["reasoning_tokens"],other_estimated=step["output_tokens"]-step["reasoning_tokens"]-value)
         # Preserve independent dimensions. Never sum a partial set of observations.
         for key in ("input_tokens", "output_tokens", "reasoning_tokens"):
             values = [step[key] for step in record["iterations"]]
