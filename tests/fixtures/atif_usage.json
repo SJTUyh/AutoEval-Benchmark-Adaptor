@@ -1,0 +1,529 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "steps": [
+    {
+      "source": "user",
+      "step_id": 1
+    },
+    {
+      "source": "agent",
+      "step_id": 2,
+      "metrics": {
+        "prompt_tokens": 3922,
+        "completion_tokens": 141,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 3,
+      "metrics": {
+        "prompt_tokens": 9362,
+        "completion_tokens": 241,
+        "extra": {
+          "reasoning_tokens": 78
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 4,
+      "metrics": {
+        "prompt_tokens": 11339,
+        "completion_tokens": 200,
+        "extra": {
+          "reasoning_tokens": 23
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 5,
+      "metrics": {
+        "prompt_tokens": 12636,
+        "completion_tokens": 199,
+        "extra": {
+          "reasoning_tokens": 29
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 6,
+      "metrics": {
+        "prompt_tokens": 15424,
+        "completion_tokens": 108,
+        "extra": {
+          "reasoning_tokens": 27
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 7,
+      "metrics": {
+        "prompt_tokens": 16375,
+        "completion_tokens": 187,
+        "extra": {
+          "reasoning_tokens": 104
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 8,
+      "metrics": {
+        "prompt_tokens": 26807,
+        "completion_tokens": 289,
+        "extra": {
+          "reasoning_tokens": 101
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 9,
+      "metrics": {
+        "prompt_tokens": 28991,
+        "completion_tokens": 281,
+        "extra": {
+          "reasoning_tokens": 224
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 10,
+      "metrics": {
+        "prompt_tokens": 29364,
+        "completion_tokens": 100,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 11,
+      "metrics": {
+        "prompt_tokens": 29544,
+        "completion_tokens": 74,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 12,
+      "metrics": {
+        "prompt_tokens": 29711,
+        "completion_tokens": 115,
+        "extra": {
+          "reasoning_tokens": 41
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 13,
+      "metrics": {
+        "prompt_tokens": 29896,
+        "completion_tokens": 74,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 14,
+      "metrics": {
+        "prompt_tokens": 30059,
+        "completion_tokens": 82,
+        "extra": {
+          "reasoning_tokens": 38
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 15,
+      "metrics": {
+        "prompt_tokens": 30166,
+        "completion_tokens": 99,
+        "extra": {
+          "reasoning_tokens": 26
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 16,
+      "metrics": {
+        "prompt_tokens": 33436,
+        "completion_tokens": 73,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 17,
+      "metrics": {
+        "prompt_tokens": 38079,
+        "completion_tokens": 73,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 18,
+      "metrics": {
+        "prompt_tokens": 41996,
+        "completion_tokens": 73,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 19,
+      "metrics": {
+        "prompt_tokens": 45112,
+        "completion_tokens": 25371,
+        "extra": {
+          "reasoning_tokens": 25210
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 20,
+      "metrics": {
+        "prompt_tokens": 71052,
+        "completion_tokens": 16267,
+        "extra": {
+          "reasoning_tokens": 16191
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 21,
+      "metrics": {
+        "prompt_tokens": 87421,
+        "completion_tokens": 162,
+        "extra": {
+          "reasoning_tokens": 46
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 22,
+      "metrics": {
+        "prompt_tokens": 87702,
+        "completion_tokens": 5256,
+        "extra": {
+          "reasoning_tokens": 2606
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 23,
+      "metrics": {
+        "prompt_tokens": 92989,
+        "completion_tokens": 99,
+        "extra": {
+          "reasoning_tokens": 19
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 24,
+      "metrics": {
+        "prompt_tokens": 93169,
+        "completion_tokens": 102,
+        "extra": {
+          "reasoning_tokens": 14
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 25,
+      "metrics": {
+        "prompt_tokens": 93360,
+        "completion_tokens": 125,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 26,
+      "metrics": {
+        "prompt_tokens": 93747,
+        "completion_tokens": 181,
+        "extra": {
+          "reasoning_tokens": 84
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 27,
+      "metrics": {
+        "prompt_tokens": 94388,
+        "completion_tokens": 4064,
+        "extra": {
+          "reasoning_tokens": 3896
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 28,
+      "metrics": {
+        "prompt_tokens": 98741,
+        "completion_tokens": 165,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 29,
+      "metrics": {
+        "prompt_tokens": 99070,
+        "completion_tokens": 2897,
+        "extra": {
+          "reasoning_tokens": 2642
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 30,
+      "metrics": {
+        "prompt_tokens": 102222,
+        "completion_tokens": 398,
+        "extra": {
+          "reasoning_tokens": 254
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 31,
+      "metrics": {
+        "prompt_tokens": 102769,
+        "completion_tokens": 136,
+        "extra": {
+          "reasoning_tokens": 26
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 32,
+      "metrics": {
+        "prompt_tokens": 102940,
+        "completion_tokens": 163,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 33,
+      "metrics": {
+        "prompt_tokens": 103283,
+        "completion_tokens": 89,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 34,
+      "metrics": {
+        "prompt_tokens": 103616,
+        "completion_tokens": 620,
+        "extra": {
+          "reasoning_tokens": 338
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 35,
+      "metrics": {
+        "prompt_tokens": 105106,
+        "completion_tokens": 1966,
+        "extra": {
+          "reasoning_tokens": 1236
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 36,
+      "metrics": {
+        "prompt_tokens": 107835,
+        "completion_tokens": 245,
+        "extra": {
+          "reasoning_tokens": 115
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 37,
+      "metrics": {
+        "prompt_tokens": 108310,
+        "completion_tokens": 319,
+        "extra": {
+          "reasoning_tokens": 108
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 38,
+      "metrics": {
+        "prompt_tokens": 108828,
+        "completion_tokens": 5028,
+        "extra": {
+          "reasoning_tokens": 3361
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 39,
+      "metrics": {
+        "prompt_tokens": 113891,
+        "completion_tokens": 1731,
+        "extra": {
+          "reasoning_tokens": 108
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 40,
+      "metrics": {
+        "prompt_tokens": 115653,
+        "completion_tokens": 183,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 41,
+      "metrics": {
+        "prompt_tokens": 116171,
+        "completion_tokens": 505,
+        "extra": {
+          "reasoning_tokens": 314
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 42,
+      "metrics": {
+        "prompt_tokens": 117027,
+        "completion_tokens": 369,
+        "extra": {
+          "reasoning_tokens": 105
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 43,
+      "metrics": {
+        "prompt_tokens": 117659,
+        "completion_tokens": 148,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 44,
+      "metrics": {
+        "prompt_tokens": 117945,
+        "completion_tokens": 541,
+        "extra": {
+          "reasoning_tokens": 449
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 45,
+      "metrics": {
+        "prompt_tokens": 118970,
+        "completion_tokens": 208,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 46,
+      "metrics": {
+        "prompt_tokens": 119529,
+        "completion_tokens": 382,
+        "extra": {
+          "reasoning_tokens": 209
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 47,
+      "metrics": {
+        "prompt_tokens": 120080,
+        "completion_tokens": 224,
+        "extra": {
+          "reasoning_tokens": 163
+        }
+      }
+    },
+    {
+      "source": "agent",
+      "step_id": 48,
+      "metrics": {
+        "prompt_tokens": 121913,
+        "completion_tokens": 552,
+        "extra": {
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_steps": 48
+  }
+}

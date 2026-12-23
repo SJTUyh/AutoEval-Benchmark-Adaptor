@@ -9,6 +9,9 @@ description = "统一 JSON 参数格式调用不同测评工具的适配器"
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+process = ["tokenizers==0.23.3"]
+
 [project.scripts]
 autoeval-adaptor = "autoeval_adaptor.cli:main"
 
